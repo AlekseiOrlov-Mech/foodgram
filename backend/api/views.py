@@ -9,8 +9,8 @@ from rest_framework.filters import OrderingFilter
 from rest_framework.response import Response
 
 from .filters import RecipeFilter
-from .models import (CustomUser, FavoriteRecipes, Ingredient, Recipe, Subscription,
-                     ShoppingCart, Tag)
+from .models import (CustomUser, FavoriteRecipes, Ingredient, Recipe,
+                     ShoppingCart, Subscription, Tag)
 from .permissions import IsAuthorOrReadOnly
 from .serializers import (CustomUserSerializer, IngredientSerializer,
                           RecipeIngredient, RecipeReadSerializer,

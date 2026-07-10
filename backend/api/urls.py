@@ -4,7 +4,6 @@ from rest_framework.routers import DefaultRouter
 from .views import (AvatarUserViewSet, IngredientViewSet, RecipeViewSet,
                     TagViewSet, UserViewSet)
 
-
 router = DefaultRouter()
 router.register('users/me', AvatarUserViewSet, basename='user_avatar')
 router.register('users', UserViewSet, basename='users')

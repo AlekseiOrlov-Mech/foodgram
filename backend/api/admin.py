@@ -1,6 +1,8 @@
-from django.db.models import Count
 from django.contrib import admin
-from .models import CustomUser, Tag, Ingredient, Recipe, RecipeIngredient, Subscription, FavoriteRecipes
+from django.db.models import Count
+
+from .models import (CustomUser, FavoriteRecipes, Ingredient, Recipe,
+                     RecipeIngredient, Subscription, Tag)
 
 
 @admin.register(CustomUser)

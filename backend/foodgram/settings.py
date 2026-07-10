@@ -1,4 +1,5 @@
 import os
+
 """
 Django settings for foodgram project.
 
@@ -28,8 +29,7 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-temp-key')
 
 DEBUG = True
 
-# ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',')
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',')
 
 AUTH_USER_MODEL = 'api.CustomUser'
 
