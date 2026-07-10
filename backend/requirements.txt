@@ -11,3 +11,4 @@ pillow==11.0.0
 django-cleanup==9.0.0
 django-filter==24.3
 isort==8.0.1
+django-extensions==4.1
