@@ -230,7 +230,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
         return Response({'short-link': short_link})
 
     def get_permissions(self):
-        if self.action in ['add_to_shopping_cart', 'add_to_favorite',]:
+        if self.action in ['add_to_shopping_cart', 'add_to_favorite']:
             return [permissions.IsAuthenticated()]
         return super().get_permissions()
 
