@@ -8,7 +8,7 @@ services:
     image: postgres:13
     restart: unless-stopped
     env_file:
-      - ../backend/foodgram/.env
+      - .env
     volumes:
       - pg_data:/var/lib/postgresql/data
 
@@ -19,7 +19,7 @@ services:
     depends_on:
       - db
     env_file:
-      - ../backend/foodgram/.env
+      - .env
     volumes:
       - static:/backend_static
       - media:/media
@@ -28,7 +28,7 @@ services:
     image: orlov4lex/foodgram_frontend
     restart: unless-stopped
     env_file:
-      - ../backend/foodgram/.env
+      - .env
     command: cp -r /app/build/. /static/
     volumes:
       - ../frontend/:/app/result_build/
@@ -40,7 +40,7 @@ services:
       - backend
       - frontend
     env_file:
-      - ../backend/foodgram/.env
+      - .env
     ports:
       - "8000:80"
     volumes:
