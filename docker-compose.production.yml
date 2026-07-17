@@ -31,7 +31,7 @@ services:
       - .env
     command: cp -r /app/build/. /static/
     volumes:
-      - ../frontend/:/app/result_build/
+      - static:/static
 
   gateway:
     image: orlov4lex/foodgram_gateway
@@ -48,4 +48,4 @@ services:
       - ../frontend/build:/usr/share/nginx/html/
       - ../docs/:/usr/share/nginx/html/api/docs/
       - media:/media
-      - static:/static
+      - static:/usr/share/nginx/html/static
