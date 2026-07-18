@@ -80,8 +80,8 @@ class RecipeIngredient(models.Model):
         verbose_name_plural = "Ингредиенты в рецепте"
 
     def __str__(self):
-        return f'{self.ingredient.name} – {self.amount} \
-            {self.get_unit_display()}'
+        return f"{self.amount} {self.ingredient.measurement_unit} \
+            {self.ingredient.name}"
 
 
 class Subscription(models.Model):

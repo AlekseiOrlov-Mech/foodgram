@@ -22,7 +22,7 @@ services:
       - .env
     volumes:
       - static:/backend_static
-      - media:/media
+      - media:/app/media
 
   frontend:
     image: orlov4lex/foodgram_frontend
