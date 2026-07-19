@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from .filters import RecipeFilter
 from .models import (CustomUser, FavoriteRecipes, Ingredient, Recipe,
                      ShoppingCart, Subscription, Tag)
+from .paginations import RecipePagination
 from .permissions import IsAuthorOrReadOnly
 from .serializers import (CustomUserSerializer, IngredientSerializer,
                           RecipeIngredient, RecipeReadSerializer,
@@ -129,6 +130,7 @@ class TagViewSet(viewsets.ReadOnlyModelViewSet):
 
 class RecipeViewSet(viewsets.ModelViewSet):
     queryset = Recipe.objects.all()
+    pagination_class = RecipePagination
     filter_backends = [DjangoFilterBackend, OrderingFilter]
     ordering_fields = ['id', 'name']
     ordering = ['name']
