@@ -11,19 +11,27 @@ UNIT_CHOICES = [
 
 
 class CustomUser(AbstractUser):
-    email = models.EmailField(unique=True)
+    email = models.EmailField(unique=True,
+                              verbose_name='электронная почта')
     avatar = models.ImageField(
         upload_to='CustomUser/avatars',
         blank=True,
-        null=True
+        null=True,
+        verbose_name='аватар пользователя'
     )
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
 
+    class Meta:
+        verbose_name = 'Пользователь'
+        verbose_name_plural = 'Пользователи'
+
 
 class Tag(models.Model):
-    name = models.CharField(max_length=200)
-    slug = models.SlugField(max_length=200)
+    name = models.CharField(max_length=200,
+                            verbose_name='имя тега')
+    slug = models.SlugField(max_length=200,
+                            verbose_name='содержание тега')
 
     class Meta:
         verbose_name = "Тег"
@@ -31,11 +39,12 @@ class Tag(models.Model):
 
 
 class Ingredient(models.Model):
-    name = models.CharField('название', max_length=100, unique=True)
+    name = models.CharField(max_length=100, unique=True,
+                            verbose_name='наименование')
     measurement_unit = models.CharField(
-        'единица измерения',
         max_length=10,
-        choices=UNIT_CHOICES)
+        choices=UNIT_CHOICES,
+        verbose_name='единица измерения')
 
     class Meta:
         verbose_name = "Ингредиент"
@@ -44,10 +53,12 @@ class Ingredient(models.Model):
 
 class Recipe(models.Model):
     author = models.ForeignKey(
-        CustomUser, on_delete=models.CASCADE, related_name='recipes')
-    name = models.CharField(max_length=200)
-    image = models.ImageField(upload_to='Recipe/images')
-    text = models.TextField()
+        CustomUser, on_delete=models.CASCADE, related_name='recipes',
+        verbose_name='автор')
+    name = models.CharField(max_length=200, verbose_name='название')
+    image = models.ImageField(upload_to='Recipe/images',
+                              verbose_name='картинка')
+    text = models.TextField(verbose_name='описание')
     ingredients = models.ManyToManyField(
         Ingredient,
         through='RecipeIngredient',
@@ -58,7 +69,8 @@ class Recipe(models.Model):
                                   verbose_name='теги')
     cooking_time = models.PositiveIntegerField(
         default=30,
-        help_text='Укажите время в минутах (целое число)'
+        help_text='Укажите время в минутах (целое число)',
+        verbose_name='время приготовления'
     )
 
     class Meta:
@@ -68,14 +80,21 @@ class Recipe(models.Model):
 
 class RecipeIngredient(models.Model):
     recipe = models.ForeignKey(
-        Recipe, on_delete=models.CASCADE)
+        Recipe, on_delete=models.CASCADE,
+        verbose_name='рецепт')
     ingredient = models.ForeignKey(
-        Ingredient, on_delete=models.CASCADE)
-    amount = models.DecimalField(
-        'количество', max_digits=10, decimal_places=2)
+        Ingredient, on_delete=models.CASCADE,
+        verbose_name='ингредиент')
+    amount = models.IntegerField(
+        verbose_name='количество')
 
     class Meta:
-        unique_together = ('recipe', 'ingredient')
+        constraints = [
+            models.UniqueConstraint(
+                fields=['recipe', 'ingredient'],
+                name='unique_recipe_ingredient'
+            )
+        ]
         verbose_name = "Ингредиент в рецепте"
         verbose_name_plural = "Ингредиенты в рецепте"
 
@@ -88,12 +107,14 @@ class Subscription(models.Model):
     user = models.ForeignKey(
         CustomUser,
         on_delete=models.CASCADE,
-        related_name='subscriptions'
+        related_name='subscriptions',
+        verbose_name='подписчик'
     )
     author = models.ForeignKey(
         CustomUser,
         on_delete=models.CASCADE,
-        related_name='subscribers'
+        related_name='subscribers',
+        verbose_name='автор'
     )
 
     class Meta:
@@ -110,16 +131,18 @@ class Subscription(models.Model):
         return f"{self.user} подписан на {self.author}"
 
 
-class FavoriteRecipes(models.Model):
+class FavoriteRecipe(models.Model):
     user = models.ForeignKey(
         CustomUser,
         on_delete=models.CASCADE,
-        related_name='recipe_subsribers'
+        related_name='recipe_subsribers',
+        verbose_name='пользователь'
     )
     recipe = models.ForeignKey(
         Recipe,
         on_delete=models.CASCADE,
-        related_name='favorite_recipes'
+        related_name='favorite_recipes',
+        verbose_name='рецепт'
     )
 
     class Meta:
@@ -134,21 +157,6 @@ class FavoriteRecipes(models.Model):
 
     def __str__(self):
         return f"{self.user} добавил в избранное {self.recipe}"
-
-
-# class Follow(models.Model):
-#     user = models.ForeignKey(
-#         CustomUser, on_delete=models.CASCADE, related_name='follower')
-#     following = models.ForeignKey(
-#         CustomUser, on_delete=models.CASCADE, related_name='followed_by')
-
-#     class Meta:
-#         constraints = [
-#             models.UniqueConstraint(
-#                 fields=['user', 'following'],
-#                 name='unique_user_following'
-#             )
-#         ]
 
 
 class ShoppingCart(models.Model):

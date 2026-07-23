@@ -30,6 +30,9 @@ services:
       - ../frontend/:/app/result_build/
 
   nginx:
+    depends_on:
+      - backend
+      - frontend
     container_name: foodgram-proxy
     image: nginx:1.25.4-alpine
     ports:

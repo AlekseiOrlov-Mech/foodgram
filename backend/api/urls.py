@@ -1,11 +1,10 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from .views import (AvatarUserViewSet, IngredientViewSet, RecipeViewSet,
+from .views import (IngredientViewSet, RecipeViewSet,
                     TagViewSet, UserViewSet)
 
 router = DefaultRouter()
-router.register('users/me', AvatarUserViewSet, basename='user_avatar')
 router.register('users', UserViewSet, basename='users')
 router.register('tags', TagViewSet)
 router.register('ingredients', IngredientViewSet)

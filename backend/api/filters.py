@@ -1,7 +1,7 @@
-from django.db.models import Exists, OuterRef
 from django_filters import rest_framework as filters
 
-from .models import CustomUser, FavoriteRecipes, Recipe, ShoppingCart
+from .models import CustomUser, FavoriteRecipe, Recipe, ShoppingCart
+from .utils import recipe_filter_utils
 
 
 class RecipeFilter(filters.FilterSet):
@@ -28,29 +28,13 @@ class RecipeFilter(filters.FilterSet):
         return queryset
 
     def filter_shopping_cart(self, queryset, name, value):
-        user = self.request.user
-        if user.is_anonymous:
-            return queryset.none() if value else queryset
-        if value:
-            return queryset.filter(
-                Exists(ShoppingCart.objects.filter(user=user,
-                                                   recipe=OuterRef('pk')))
-            )
-        return queryset.exclude(
-            Exists(ShoppingCart.objects.filter(user=user,
-                                               recipe=OuterRef('pk')))
-        )
+        return recipe_filter_utils(queryset=queryset,
+                                   request=self.request,
+                                   value=value,
+                                   model=ShoppingCart)
 
     def filter_favorited(self, queryset, name, value):
-        user = self.request.user
-        if user.is_anonymous:
-            return queryset.none() if value else queryset
-        if value:
-            return queryset.filter(
-                Exists(FavoriteRecipes.objects.filter(user=user,
-                                                      recipe=OuterRef('pk')))
-            )
-        return queryset.exclude(
-            Exists(FavoriteRecipes.objects.filter(user=user,
-                                                  recipe=OuterRef('pk')))
-        )
+        return recipe_filter_utils(queryset=queryset,
+                                   request=self.request,
+                                   value=value,
+                                   model=FavoriteRecipe)

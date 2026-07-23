@@ -9,7 +9,7 @@ from rest_framework.filters import OrderingFilter
 from rest_framework.response import Response
 
 from .filters import RecipeFilter
-from .models import (CustomUser, FavoriteRecipes, Ingredient, Recipe,
+from .models import (CustomUser, FavoriteRecipe, Ingredient, Recipe,
                      ShoppingCart, Subscription, Tag)
 from .paginations import RecipePagination
 from .permissions import IsAuthorOrReadOnly
@@ -21,38 +21,36 @@ from .serializers import (CustomUserSerializer, IngredientSerializer,
 from .utils import decode_short_id, encode_recipe_id
 
 
-class AvatarUserViewSet(viewsets.ViewSet):
-    permission_classes = [permissions.IsAuthenticated]
+class UserViewSet(DjoserUserViewSet):
+    serializer_class = CustomUserSerializer
 
-    @action(detail=False, methods=['put', 'patch', 'delete'],)
+    @action(detail=False,
+            methods=['put', 'patch', 'delete'],
+            url_path='me/avatar',
+            permission_classes=[permissions.IsAuthenticated,])
     def avatar(self, request):
         user = request.user
 
         if request.method in ['PUT', 'PATCH']:
             partial = request.method == 'PATCH'
-            serializer = UserAvatarSerializer(user,
-                                              data=request.data,
+            serializer = UserAvatarSerializer(user, data=request.data,
                                               partial=partial)
-            if serializer.is_valid():
-                serializer.save()
-                return Response(serializer.data, status=status.HTTP_200_OK)
-            return Response(serializer.errors,
-                            status=status.HTTP_400_BAD_REQUEST)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_200_OK)
 
-        elif request.method == 'DELETE':
-            if user.avatar:
-                user.avatar.delete(save=False)
-                user.avatar = None
-                user.save(update_fields=['avatar'])
-                return Response(status=status.HTTP_204_NO_CONTENT)
-            return Response({"detail": "No avatar to remove."},
-                            status=status.HTTP_404_NOT_FOUND)
+        if user.avatar:
+            user.avatar.delete(save=False)
+            user.avatar = None
+            user.save(update_fields=['avatar'])
+            return Response(status=status.HTTP_204_NO_CONTENT)
 
+        return Response({"detail": "No avatar to remove."},
+                        status=status.HTTP_404_NOT_FOUND)
 
-class UserViewSet(DjoserUserViewSet):
-    serializer_class = CustomUserSerializer
-
-    @action(detail=False, methods=['get'], url_path='subscriptions')
+    @action(detail=False,
+            methods=['get'],
+            url_path='subscriptions')
     def subscriptions(self, request):
         user = request.user
         authors = CustomUser.objects.filter(
@@ -72,19 +70,21 @@ class UserViewSet(DjoserUserViewSet):
         )
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post', 'delete'], url_path='subscribe')
+    @action(detail=True,
+            methods=['post', 'delete'],
+            url_path='subscribe',
+            permission_classes=[permissions.IsAuthenticated,])
     def subscribe(self, request, id=id):
         author = get_object_or_404(CustomUser, id=id)
         user = request.user
-        if not user.is_authenticated:
-            return Response(status=status.HTTP_401_UNAUTHORIZED)
+        if user == author:
+            return Response(
+                {'detail': 'Нельзя подписаться на самого себя.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        object = Subscription.objects.filter(user=user, author=author)
         if request.method == 'POST':
-            if user == author:
-                return Response(
-                    {'detail': 'Нельзя подписаться на самого себя.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            if Subscription.objects.filter(user=user, author=author).exists():
+            if object.exists():
                 return Response(
                     {'detail': 'Вы уже подписаны на этого пользователя.'},
                     status=status.HTTP_400_BAD_REQUEST
@@ -99,18 +99,16 @@ class UserViewSet(DjoserUserViewSet):
             )
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-        elif request.method == 'DELETE':
-            follow = Subscription.objects.filter(user=user, author=author)
-            if not follow.exists():
-                return Response(
-                    {'detail': 'Вы не подписаны на этого пользователя.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            follow.delete()
-            return Response(status=status.HTTP_204_NO_CONTENT)
+        if not object.exists():
+            return Response(
+                {'detail': 'Вы не подписаны на этого пользователя.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        object.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     def get_permissions(self):
-        if self.action == 'me':
+        if self.action in ['me', 'avatar', 'subscribe']:
             return [permissions.IsAuthenticated()]
         return [permissions.AllowAny()]
 
@@ -137,33 +135,52 @@ class RecipeViewSet(viewsets.ModelViewSet):
     filterset_class = RecipeFilter
     permission_classes = [IsAuthorOrReadOnly]
 
-    @action(detail=True, methods=['post', 'delete'], url_path='favorite')
-    def add_to_favorite(self, request, pk=id):
+    def _handle_relation(self, request, pk, model,
+                         already_exists_msg, not_found_msg):
         recipe = self.get_object()
-        user = self.request.user
-        if not user.is_authenticated:
-            return Response(status=status.HTTP_401_UNAUTHORIZED)
-        if request.method == 'POST':
-            if FavoriteRecipes.objects.filter(
-                    user=user,
-                    recipe=recipe).exists():
-                return Response(
-                    {'detail': 'Рецепт уже в избранном.'},
-                    status=status.HTTP_400_BAD_REQUEST)
-            item = FavoriteRecipes.objects.create(user=user, recipe=recipe)
+        user = request.user
+        item = model.objects.filter(user=user, recipe=recipe)
 
+        if request.method == 'POST':
+            if item.exists():
+                return Response(
+                    {'detail': already_exists_msg},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            model.objects.create(user=user, recipe=recipe)
             serializer = RecipeShortSerializer(recipe,
                                                context={'request': request})
             return Response(serializer.data, status=status.HTTP_201_CREATED)
-        elif request.method == 'DELETE':
-            item = FavoriteRecipes.objects.filter(user=user, recipe=recipe)
-            if not item.exists():
-                return Response(
-                    {'detail': 'Рецепт не найден.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            item.delete()
-            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        if not item.exists():
+            return Response(
+                {'detail': not_found_msg},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        item.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=['post', 'delete'],
+            url_path='favorite',
+            permission_classes=[permissions.IsAuthenticated])
+    def add_or_delete_favorite(self, request, pk=None):
+        return self._handle_relation(
+            request, pk,
+            model=FavoriteRecipe,
+            already_exists_msg='Рецепт уже в избранном.',
+            not_found_msg='Рецепт не найден в избранном.'
+        )
+
+    @action(detail=True, methods=['post', 'delete'],
+            url_path='shopping_cart',
+            permission_classes=[permissions.IsAuthenticated])
+    def add_to_shopping_cart(self, request, pk=None):
+        return self._handle_relation(
+            request, pk,
+            model=ShoppingCart,
+            already_exists_msg='Рецепт уже в списке покупок.',
+            not_found_msg='Рецепт не найден в списке покупок.'
+        )
 
     @action(detail=False, methods=['get'], url_path='download_shopping_cart')
     def download_shopping_cart(self, request):
@@ -196,37 +213,10 @@ class RecipeViewSet(viewsets.ModelViewSet):
             'Content-Disposition'] = 'attachment; filename="shopping_list.txt"'
         return response
 
-    @action(detail=True, methods=['post', 'delete'], url_path='shopping_cart')
-    def add_to_shopping_cart(self, request, pk=id):
-        recipe = self.get_object()
-        user = self.request.user
-        if not user.is_authenticated:
-            return Response(status=status.HTTP_401_UNAUTHORIZED)
-        if request.method == 'POST':
-            if ShoppingCart.objects.filter(user=user, recipe=recipe).exists():
-                return Response(
-                    {'detail': 'Рецепт уже в списке покупок.'},
-                    status=status.HTTP_400_BAD_REQUEST)
-            item = ShoppingCart.objects.create(user=user, recipe=recipe)
-
-            serializer = RecipeShortSerializer(recipe,
-                                               context={'request': request})
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        elif request.method == 'DELETE':
-            item = ShoppingCart.objects.filter(user=user, recipe=recipe)
-            if not item.exists():
-                return Response(
-                    {'detail': 'Рецепт не найден.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            item.delete()
-            return Response(status=status.HTTP_204_NO_CONTENT)
-
     @action(detail=True, methods=['get'], url_path='get-link')
     def get_short_link(self, request, pk=None):
         recipe = self.get_object()
         short_id = encode_recipe_id(recipe.id)
-        # Формируем абсолютный URL
         base_url = request.build_absolute_uri('/')[:-1]
         short_link = f"{base_url}/s/{short_id}"
         return Response({'short-link': short_link})
@@ -240,28 +230,6 @@ class RecipeViewSet(viewsets.ModelViewSet):
         if self.action in ['create', 'update', 'partial_update']:
             return RecipeWriteSerializer
         return RecipeReadSerializer
-
-    def create(self, request, *args, **kwargs):
-        write_serializer = self.get_serializer(data=request.data)
-        write_serializer.is_valid(raise_exception=True)
-        self.perform_create(write_serializer)
-        instance = write_serializer.instance
-        read_serializer = RecipeReadSerializer(
-            instance,
-            context=self.get_serializer_context())
-        return Response(read_serializer.data, status=status.HTTP_201_CREATED)
-
-    def update(self, request, *args, **kwargs):
-        partial = kwargs.pop('partial', False)
-        instance = self.get_object()
-        write_serializer = self.get_serializer(instance, data=request.data,
-                                               partial=partial)
-        write_serializer.is_valid(raise_exception=True)
-        self.perform_update(write_serializer)
-        read_serializer = RecipeReadSerializer(
-            instance,
-            context=self.get_serializer_context())
-        return Response(read_serializer.data)
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)

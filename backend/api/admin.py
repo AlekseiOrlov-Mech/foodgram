@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.db.models import Count
 
-from .models import (CustomUser, FavoriteRecipes, Ingredient, Recipe,
+from .models import (CustomUser, FavoriteRecipe, Ingredient, Recipe,
                      RecipeIngredient, Subscription, Tag)
 
 
@@ -38,4 +38,4 @@ class RecipeAdmin(admin.ModelAdmin):
 
 admin.site.register(RecipeIngredient)
 admin.site.register(Subscription)
-admin.site.register(FavoriteRecipes)
+admin.site.register(FavoriteRecipe)
