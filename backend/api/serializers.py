@@ -6,7 +6,7 @@ from rest_framework import serializers
 from .fields import Base64ImageField
 from .models import (CustomUser, FavoriteRecipe, Ingredient, Recipe,
                      RecipeIngredient, ShoppingCart, Subscription, Tag)
-from .utils import save_ingredients, is_favorited_or_in_shop_cart
+from .utils import is_favorited_or_in_shop_cart, save_ingredients
 
 
 class CustomUserCreateSerializer(UserCreateSerializer):
