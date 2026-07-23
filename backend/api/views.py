@@ -27,7 +27,7 @@ class UserViewSet(DjoserUserViewSet):
     @action(detail=False,
             methods=['put', 'patch', 'delete'],
             url_path='me/avatar',
-            permission_classes=[permissions.IsAuthenticated,])
+            permission_classes=[permissions.IsAuthenticated, ])
     def avatar(self, request):
         user = request.user
 
@@ -73,7 +73,7 @@ class UserViewSet(DjoserUserViewSet):
     @action(detail=True,
             methods=['post', 'delete'],
             url_path='subscribe',
-            permission_classes=[permissions.IsAuthenticated,])
+            permission_classes=[permissions.IsAuthenticated, ])
     def subscribe(self, request, id=id):
         author = get_object_or_404(CustomUser, id=id)
         user = request.user
