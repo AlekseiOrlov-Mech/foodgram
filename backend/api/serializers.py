@@ -183,17 +183,14 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
 class RecipeReadSerializer(serializers.ModelSerializer):
     author = CustomUserSerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
-    ingredients = serializers.SerializerMethodField()
+    ingredients = IngredientReadSerializer(many=True,
+                                           source='recipeingredient_set')
     is_favorited = serializers.SerializerMethodField()
     is_in_shopping_cart = serializers.SerializerMethodField()
 
     class Meta:
         model = Recipe
         fields = '__all__'
-
-    def get_ingredients(self, obj):
-        recipe_ingredients = obj.recipeingredient_set.all()
-        return IngredientReadSerializer(recipe_ingredients, many=True).data
 
     def get_is_favorited(self, obj):
         return is_favorited_or_in_shop_cart(context=self.context,

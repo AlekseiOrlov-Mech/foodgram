@@ -174,7 +174,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post', 'delete'],
             url_path='shopping_cart',
             permission_classes=[permissions.IsAuthenticated])
-    def add_to_shopping_cart(self, request, pk=None):
+    def add_or_delete_to_shopping_cart(self, request, pk=None):
         return self._handle_relation(
             request, pk,
             model=ShoppingCart,
