@@ -1,8 +1,6 @@
-import logging
-
 from django.db.models import BooleanField, Count, Sum, Value
 from django.http import Http404, HttpResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django_filters.rest_framework import DjangoFilterBackend
 from djoser.views import UserViewSet as DjoserUserViewSet
 from rest_framework import permissions, status, viewsets
@@ -249,23 +247,10 @@ class IngredientViewSet(viewsets.ReadOnlyModelViewSet):
     filterset_fields = ('name',)
 
 
-# def redirect_by_short_id(request, short_id):
-#     recipe_id = decode_short_id(short_id)
-#     if recipe_id is None:
-#         raise Http404("Неверная короткая ссылка")
-#     recipe = get_object_or_404(Recipe, id=recipe_id)
-
-#     return redirect('recipes-detail', pk=recipe.id)
-logger = logging.getLogger(__name__)
-
-
 def redirect_by_short_id(request, short_id):
-    logger.info(f"Received short_id: {short_id}")
     recipe_id = decode_short_id(short_id)
-    logger.info(f"Decoded recipe_id: {recipe_id}")
     if recipe_id is None:
         raise Http404("Неверная короткая ссылка")
     recipe = get_object_or_404(Recipe, id=recipe_id)
-    logger.info(f"Found recipe: {recipe.id}")
-    # Временно возвращаем JSON для проверки
-    return HttpResponse(f"Short ID: {short_id}, received!")
+
+    return redirect('recipe-detail', pk=recipe.id)
