@@ -268,5 +268,4 @@ def redirect_by_short_id(request, short_id):
     recipe = get_object_or_404(Recipe, id=recipe_id)
     logger.info(f"Found recipe: {recipe.id}")
     # Временно возвращаем JSON для проверки
-    from django.http import JsonResponse
-    return JsonResponse({'id': recipe.id, 'name': recipe.name})
+    return HttpResponse(f"Short ID: {short_id}, received!")
