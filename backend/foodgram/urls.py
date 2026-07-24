@@ -1,6 +1,6 @@
+from api.views import redirect_by_short_id
 from django.contrib import admin
 from django.urls import include, path
-from api.views import redirect_by_short_id
 
 urlpatterns = [
     path('admin/', admin.site.urls),
