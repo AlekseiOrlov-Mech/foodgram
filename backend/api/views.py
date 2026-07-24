@@ -252,4 +252,4 @@ def redirect_by_short_id(request, short_id):
     if recipe_id is None:
         raise Http404("Неверная короткая ссылка")
     recipe = get_object_or_404(Recipe, id=recipe_id)
-    return redirect('recipe-detail', pk=recipe.id)
+    return redirect(f'/recipes/{recipe.id}/')
